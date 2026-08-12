@@ -19,6 +19,22 @@ function getApiKey(): string {
 }
 
 /**
+ * Validates geographic coordinate boundaries. [core-fail-fast]
+ */
+function isValidCoordinate(lat: number, lon: number): boolean {
+  return (
+    typeof lat === 'number' &&
+    typeof lon === 'number' &&
+    !isNaN(lat) &&
+    !isNaN(lon) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lon >= -180 &&
+    lon <= 180
+  );
+}
+
+/**
  * Converts raw OpenWeather API response into normalized domain WeatherEntity. [solid-srp]
  */
 function normalizeWeatherData(data: OpenWeatherResponse, overrideCity?: string): WeatherEntity {
@@ -99,5 +115,41 @@ export async function fetchWeather(
     return normalized;
   } catch (error) {
     throw parseWeatherError(error, trimmedCity, hasCountry ? trimmedCountry : '');
+  }
+}
+
+/**
+ * Fetches weather data using geographic coordinates (lat/lon).
+ */
+export async function fetchWeatherByCoords(lat: number, lon: number, preferredCity?: string): Promise<WeatherEntity> {
+  if (!isValidCoordinate(lat, lon)) {
+    throw new Error('Invalid geographic coordinates.');
+  }
+
+  const safeLat = Number(lat.toFixed(4));
+  const safeLon = Number(lon.toFixed(4));
+  const apiKey = getApiKey();
+
+  const cacheKey = `coords-${safeLat},${safeLon}${preferredCity ? `-${preferredCity}` : ''}`;
+  const cached = weatherCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  try {
+    const response = await openWeatherClient.get<OpenWeatherResponse>('/data/2.5/weather', {
+      params: {
+        lat: safeLat,
+        lon: safeLon,
+        units: 'metric',
+        appid: apiKey,
+      },
+    });
+
+    const normalized = normalizeWeatherData(response.data, preferredCity);
+    weatherCache.set(cacheKey, { data: normalized, fetchedAt: Date.now() });
+    return normalized;
+  } catch (error) {
+    throw parseWeatherError(error);
   }
 }
