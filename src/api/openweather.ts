@@ -1,4 +1,4 @@
-import type { WeatherEntity, OpenWeatherResponse } from '@/types/weather';
+import type { WeatherEntity, OpenWeatherResponse, GeoLocationSearchResult } from '@/types/weather';
 import { createHttpClient } from './client';
 
 const BASE_URL = 'https://api.openweathermap.org';
@@ -32,6 +32,25 @@ function isValidCoordinate(lat: number, lon: number): boolean {
     lon >= -180 &&
     lon <= 180
   );
+}
+
+/**
+ * Formats a location result into a clean "City, Country" title. [doc-self-documenting]
+ */
+export function formatLocationTitle(loc: GeoLocationSearchResult): string {
+  const name = loc.state && loc.state !== loc.name ? loc.state : loc.name;
+  return `${name}, ${loc.country}`;
+}
+
+/**
+ * Normalizes text by lowering case, removing diacritical marks, and stripping whitespace. [core-dry]
+ */
+function normalizeSearchTerm(str: string): string {
+  return (str ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '');
 }
 
 /**
@@ -151,5 +170,62 @@ export async function fetchWeatherByCoords(lat: number, lon: number, preferredCi
     return normalized;
   } catch (error) {
     throw parseWeatherError(error);
+  }
+}
+
+/**
+ * Fetches locations using OpenWeather Direct Geocoding API with query filtering and deduplication.
+ */
+export async function fetchLocations(query: string): Promise<GeoLocationSearchResult[]> {
+  const trimmed = (query ?? '').trim();
+  if (trimmed.length < 2) return [];
+
+  const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
+  if (!apiKey) return [];
+
+  try {
+    const response = await openWeatherClient.get<GeoLocationSearchResult[]>('/geo/1.0/direct', {
+      params: {
+        q: trimmed,
+        limit: 10,
+        appid: apiKey,
+      },
+    });
+
+    const rawResults = response.data || [];
+    const normalizedQuery = normalizeSearchTerm(trimmed);
+
+    // Accent-insensitive and space-insensitive matching
+    const matchingResults = rawResults.filter((item) => {
+      const normName = normalizeSearchTerm(item.name);
+      const normState = normalizeSearchTerm(item.state || '');
+      const normCountry = item.country.toLowerCase();
+
+      return (
+        normName.includes(normalizedQuery) ||
+        normState.includes(normalizedQuery) ||
+        normCountry === trimmed.toLowerCase()
+      );
+    });
+
+    const resultsToUse = matchingResults.length > 0 ? matchingResults : rawResults;
+
+    // Deduplicate entries sharing the same formatted title
+    const uniqueResults: GeoLocationSearchResult[] = [];
+    const seenKeys = new Set<string>();
+
+    for (const item of resultsToUse) {
+      const title = formatLocationTitle(item);
+      const uniqueKey = title.toLowerCase();
+
+      if (!seenKeys.has(uniqueKey)) {
+        seenKeys.add(uniqueKey);
+        uniqueResults.push(item);
+      }
+    }
+
+    return uniqueResults.slice(0, 5);
+  } catch {
+    return [];
   }
 }
