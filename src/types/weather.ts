@@ -27,6 +27,17 @@ export interface HistoryRecord {
 }
 
 /**
+ * Geocoding API location search result
+ */
+export interface GeoLocationSearchResult {
+  name: string;
+  lat: number;
+  lon: number;
+  country: string;
+  state?: string;
+}
+
+/**
  * Complete raw response interface from OpenWeather Current Weather Data API
  */
 export interface OpenWeatherResponse {

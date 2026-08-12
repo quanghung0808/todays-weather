@@ -1,20 +1,33 @@
 import type { WeatherEntity, OpenWeatherResponse } from '@/types/weather';
 import { createHttpClient } from './client';
 
-const API_BASE_URL = 'https://api.openweathermap.org/data/2.5';
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute cache
+const BASE_URL = 'https://api.openweathermap.org';
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute cache limit
 
-const openWeatherClient = createHttpClient(API_BASE_URL);
-const cache = new Map<string, { data: WeatherEntity; fetchedAt: number }>();
+const openWeatherClient = createHttpClient(BASE_URL);
+const weatherCache = new Map<string, { data: WeatherEntity; fetchedAt: number }>();
 
 /**
- * Converts raw OpenWeather API payload into domain WeatherEntity model.
+ * Validates and retrieves the OpenWeather API key. [core-fail-fast]
  */
-function normalizeWeatherData(data: OpenWeatherResponse): WeatherEntity {
+function getApiKey(): string {
+  const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
+  if (!apiKey) {
+    throw new Error('OpenWeather API Key is missing. Please set VITE_OPENWEATHER_API_KEY in your .env file.');
+  }
+  return apiKey;
+}
+
+/**
+ * Converts raw OpenWeather API response into normalized domain WeatherEntity. [solid-srp]
+ */
+function normalizeWeatherData(data: OpenWeatherResponse, overrideCity?: string): WeatherEntity {
   const weatherItem = data.weather[0] || { main: 'Clear', description: 'clear sky', icon: '01d' };
+  const cityName = overrideCity?.trim() || data.name;
+
   return {
-    id: `${data.name.toLowerCase()}-${data.sys.country.toLowerCase()}`,
-    city: data.name,
+    id: `${cityName.toLowerCase()}-${data.sys.country.toLowerCase()}`,
+    city: cityName,
     country: data.sys.country,
     temp: Math.round(data.main.temp),
     tempMin: Math.round(data.main.temp_min),
@@ -28,13 +41,16 @@ function normalizeWeatherData(data: OpenWeatherResponse): WeatherEntity {
 }
 
 /**
- * Maps network and status errors into user-friendly error messages.
+ * Maps network and status errors into clean, user-friendly error messages. [core-fail-fast]
  */
-function parseWeatherError(error: unknown, city: string, country: string): Error {
+function parseWeatherError(error: unknown, city = '', country = ''): Error {
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
     if (msg.includes('404') || msg.includes('not found')) {
-      return new Error(`Location "${city}, ${country.toUpperCase()}" not found. Please check city and country code.`);
+      const locationLabel = country && country.toLowerCase() !== city.toLowerCase()
+        ? `"${city}, ${country.toUpperCase()}"`
+        : `"${city}"`;
+      return new Error(`Location ${locationLabel} not found. Please check location details.`);
     }
     return error;
   }
@@ -42,49 +58,46 @@ function parseWeatherError(error: unknown, city: string, country: string): Error
 }
 
 /**
- * Fetches weather data for a specified city and country code.
+ * Fetches weather data for a specified city and optional country code.
  */
 export async function fetchWeather(
   city: string,
-  country: string,
+  country = '',
   options: { forceRefresh?: boolean } = {}
 ): Promise<WeatherEntity> {
   const trimmedCity = (city ?? '').trim();
   const trimmedCountry = (country ?? '').trim();
 
-  // Fail-fast input validation
-  if (!trimmedCity || !trimmedCountry) {
-    throw new Error('Please enter both City and Country name.');
+  if (!trimmedCity) {
+    throw new Error('Please enter a City name to search.');
   }
 
-  const cacheKey = `${trimmedCity.toLowerCase()},${trimmedCountry.toLowerCase()}`;
+  const hasCountry = trimmedCountry.length > 0 && trimmedCountry.toLowerCase() !== trimmedCity.toLowerCase();
+  const queryParam = hasCountry ? `${trimmedCity},${trimmedCountry}` : trimmedCity;
+  const cacheKey = queryParam.toLowerCase();
 
-  // Return fresh cached data if available
   if (!options.forceRefresh) {
-    const cached = cache.get(cacheKey);
+    const cached = weatherCache.get(cacheKey);
     if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
       return cached.data;
     }
   }
 
-  const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
-  if (!apiKey) {
-    throw new Error('OpenWeather API Key is missing. Please set VITE_OPENWEATHER_API_KEY in your .env file.');
-  }
+  const apiKey = getApiKey();
 
   try {
-    const response = await openWeatherClient.get<OpenWeatherResponse>('/weather', {
+    const response = await openWeatherClient.get<OpenWeatherResponse>('/data/2.5/weather', {
       params: {
-        q: `${trimmedCity},${trimmedCountry}`,
+        q: queryParam,
         units: 'metric',
         appid: apiKey,
       },
     });
 
-    const normalized = normalizeWeatherData(response.data);
-    cache.set(cacheKey, { data: normalized, fetchedAt: Date.now() });
+    const normalized = normalizeWeatherData(response.data, trimmedCity);
+    weatherCache.set(cacheKey, { data: normalized, fetchedAt: Date.now() });
     return normalized;
   } catch (error) {
-    throw parseWeatherError(error, trimmedCity, trimmedCountry);
+    throw parseWeatherError(error, trimmedCity, hasCountry ? trimmedCountry : '');
   }
 }
