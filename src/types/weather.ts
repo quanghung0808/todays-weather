@@ -5,6 +5,8 @@ export interface WeatherEntity {
   id: string;
   city: string;
   country: string;
+  lat?: number;
+  lon?: number;
   temp: number;
   tempMin: number;
   tempMax: number;
