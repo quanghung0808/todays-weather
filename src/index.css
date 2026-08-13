@@ -9,11 +9,18 @@
   --font-sans: 'Noto Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-heading: var(--font-sans);
 
+  --text-3xs: 0.5rem;
+  --text-2xs: 0.625rem;
+
   --color-brand-purple: rgba(108, 64, 181, 1);
   --color-brand-midnight: rgba(40, 18, 77, 1);
   --color-brand-black: rgba(0, 0, 0, 1);
   --color-brand-dark-surface: rgba(26, 26, 26, 1);
   --color-brand-white: rgba(255, 255, 255, 1);
+
+  --color-subtle: rgba(102, 102, 102, 1);
+  --color-dropdown-light: rgba(35, 37, 40, 1);
+  --color-dropdown-dark: rgba(26, 27, 30, 1);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -33,11 +40,13 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-xl: calc(var(--radius) * 1.125);
+  --radius-2xl: calc(var(--radius) * 1.25);
+  --radius-3xl: calc(var(--radius) * 1.5);
+  --radius-4xl: calc(var(--radius) * 2.5);
 }
 
 :root {
@@ -60,7 +69,8 @@
   --border: rgba(0, 0, 0, 0.15);
   --input: rgba(0, 0, 0, 0.12);
   --ring: rgba(108, 64, 181, 1);
-  --radius: 0.875rem;
+
+  --radius: 1rem;
 }
 
 .dark {
@@ -90,17 +100,84 @@
     @apply border-border outline-ring/50;
   }
 
+  html,
   body {
-    @apply text-foreground font-sans antialiased min-h-screen selection:bg-primary/20 selection:text-primary bg-cover bg-center bg-no-repeat bg-fixed transition-all duration-500;
-    background-image: url('./assets/bg-light.png');
+    @apply text-foreground font-sans antialiased selection:bg-primary/20 selection:text-primary;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
   }
 
-  html.dark body,
-  .dark body {
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: -10;
+    pointer-events: none;
+    background-image: url('./assets/bg-light.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: background-image 0.3s ease;
+  }
+
+  html.dark body::before,
+  .dark body::before {
     background-image: url('./assets/bg-dark.png');
   }
 
   html {
     @apply font-sans scroll-smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer utilities {
+  /* Custom Glassmorphism Scrollbar */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 100%;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: background-color 0.2s ease;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:active {
+    background: rgba(255, 255, 255, 0.7);
   }
 }
