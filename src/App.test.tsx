@@ -11,7 +11,7 @@ describe('App Integration', () => {
       </ThemeProvider>
     );
 
-    expect(screen.getByPlaceholderText(/Search city/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Search country/i)).toBeInTheDocument();
     expect(screen.getByText('Search History')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /switch to/i })).toBeInTheDocument();
   });

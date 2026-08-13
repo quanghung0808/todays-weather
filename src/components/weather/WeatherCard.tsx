@@ -29,9 +29,9 @@ export function WeatherCard() {
 
   if (error) {
     return (
-      <Alert variant="destructive" className="rounded-2xl backdrop-blur-md bg-destructive/10 border-destructive/30 my-2">
+      <Alert variant="destructive" className="my-1 animate-in fade-in duration-200">
         <AlertCircle className="size-5" />
-        <AlertDescription className="font-medium text-sm">{error}</AlertDescription>
+        <AlertDescription>{error}</AlertDescription>
       </Alert>
     );
   }
