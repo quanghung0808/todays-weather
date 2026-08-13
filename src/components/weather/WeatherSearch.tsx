@@ -39,9 +39,15 @@ export function WeatherSearch() {
   const isLoading = useWeatherStore((state) => state.isLoading);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const justSelectedRef = useRef(false);
 
   // Autocomplete search triggered when debouncedQuery updates
   useEffect(() => {
+    if (justSelectedRef.current) {
+      justSelectedRef.current = false;
+      return;
+    }
+
     let isCancelled = false;
     const trimmed = debouncedQuery.trim();
     if (trimmed.length < 2) {
@@ -85,6 +91,7 @@ export function WeatherSearch() {
   }, []);
 
   const handleSelectLocation = (loc: GeoLocationSearchResult) => {
+    justSelectedRef.current = true;
     setValue('query', `${loc.name}, ${loc.country}`);
     setIsOpen(false);
     setSuggestions([]);
@@ -155,6 +162,10 @@ export function WeatherSearch() {
             id="search-input"
             type="text"
             placeholder="Search country..."
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             {...register('query')}
             onFocus={() => suggestions.length > 0 && setIsOpen(true)}
             onKeyDown={handleKeyDown}
