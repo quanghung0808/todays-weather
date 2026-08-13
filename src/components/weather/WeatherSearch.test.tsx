@@ -26,7 +26,7 @@ describe('WeatherSearch', () => {
   it('renders input field with label and placeholder', () => {
     render(<WeatherSearch />);
     expect(screen.getByLabelText(/Country/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Search city/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Search country/i)).toBeInTheDocument();
   });
 
   it('submits form with typed city and country query', async () => {
@@ -34,7 +34,7 @@ describe('WeatherSearch', () => {
     useWeatherStore.setState({ searchWeather: searchSpy });
 
     render(<WeatherSearch />);
-    const input = screen.getByPlaceholderText(/Search city/i);
+    const input = screen.getByPlaceholderText(/Search country/i);
     fireEvent.change(input, { target: { value: 'Singapore, SG' } });
 
     const submitBtn = screen.getByRole('button', { name: /Search weather/i });
@@ -47,7 +47,7 @@ describe('WeatherSearch', () => {
 
   it('clears input when clear button is clicked', () => {
     render(<WeatherSearch />);
-    const input = screen.getByPlaceholderText(/Search city/i) as HTMLInputElement;
+    const input = screen.getByPlaceholderText(/Search country/i) as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Johor' } });
     expect(input.value).toBe('Johor');
 
@@ -63,7 +63,7 @@ describe('WeatherSearch', () => {
     vi.mocked(openweatherApi.fetchLocations).mockResolvedValueOnce(mockSuggestions);
 
     render(<WeatherSearch />);
-    const input = screen.getByPlaceholderText(/Search city/i);
+    const input = screen.getByPlaceholderText(/Search country/i);
     fireEvent.change(input, { target: { value: 'Johor' } });
 
     await waitFor(
