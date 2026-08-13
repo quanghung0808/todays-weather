@@ -41,7 +41,7 @@ export function WeatherDisplay({ weather, illustration }: WeatherDisplayProps) {
 
       <div className="flex justify-between items-end w-full px-1 sm:px-2.5">
         {/* Left Metric Column */}
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 min-w-0">
           <p className="text-xs sm:text-base font-normal text-foreground tracking-tight">
             Today's Weather
           </p>
@@ -60,10 +60,10 @@ export function WeatherDisplay({ weather, illustration }: WeatherDisplayProps) {
         </div>
 
         {/* Right Info Section */}
-        <div className="flex flex-col items-end text-right text-subtle dark:text-white gap-1 text-xs sm:text-base font-normal sm:flex-row sm:items-center sm:gap-6 lg:gap-10 sm:pb-0.5 sm:w-full sm:justify-between sm:ml-8">
-          <span className="order-3 sm:order-1">{format24HourDate(weather.timestamp)}</span>
-          <span className="order-2 sm:order-2">Humidity: {weather.humidity}%</span>
-          <span className="capitalize order-1 sm:order-3">{weather.mainCondition}</span>
+        <div className="flex flex-col sm:flex-1 sm:justify-between sm:ml-10 items-end text-right text-subtle dark:text-white gap-1 text-xs sm:text-base font-normal sm:flex-row sm:items-center sm:gap-4 lg:gap-8 sm:pb-0.5 shrink-0">
+          <span className="order-3 sm:order-1 whitespace-nowrap">{format24HourDate(weather.timestamp)}</span>
+          <span className="order-2 sm:order-2 whitespace-nowrap">Humidity: {weather.humidity}%</span>
+          <span className="capitalize order-1 sm:order-3 whitespace-nowrap">{weather.mainCondition}</span>
         </div>
       </div>
     </div>
