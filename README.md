@@ -2,6 +2,8 @@
 
 A modern, responsive Weather Application built with **React 19**, **TypeScript**, **TailwindCSS 4**, **Zustand**, **React Hook Form**, and **Zod**.
 
+🎬 **[Watch Live Video Demo](https://drive.google.com/file/d/1LPxJhTMq6nK2DNVKJSlm0gH1j2v1vDhu/view?usp=sharing)**
+
 ---
 
 ## ✨ Features
