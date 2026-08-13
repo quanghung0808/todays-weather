@@ -37,7 +37,7 @@ describe('useWeatherStore', () => {
     expect(state.error).toBeNull();
   });
 
-  it('updates currentWeather and history on successful search', async () => {
+  it('updates currentWeather and history on manual user search', async () => {
     vi.spyOn(openweatherApi, 'fetchWeather').mockResolvedValueOnce(mockEntity);
 
     await useWeatherStore.getState().searchWeather('Singapore', 'SG');
@@ -48,6 +48,23 @@ describe('useWeatherStore', () => {
     expect(state.history[0].city).toBe('Singapore');
     expect(state.isLoading).toBe(false);
     expect(state.error).toBeNull();
+  });
+
+  it('fetches weather by coordinates without pushing to search history', async () => {
+    vi.spyOn(openweatherApi, 'fetchWeatherByCoords').mockResolvedValueOnce(mockEntity);
+
+    await useWeatherStore.getState().searchWeatherByCoords(1.2897, 103.8501);
+
+    const state = useWeatherStore.getState();
+    expect(state.currentWeather).toEqual(mockEntity);
+    expect(state.history).toEqual([]); // History remains clean
+  });
+
+  it('completes default location fetch cleanly when geolocation is unavailable', async () => {
+    await useWeatherStore.getState().fetchDefaultLocationWeather();
+
+    expect(useWeatherStore.getState().isLoading).toBe(false);
+    expect(useWeatherStore.getState().history).toEqual([]); // History remains clean
   });
 
   it('handles error when fetchWeather fails', async () => {
@@ -70,6 +87,50 @@ describe('useWeatherStore', () => {
     useWeatherStore.getState().deleteHistoryItem(historyId);
 
     expect(useWeatherStore.getState().history).toEqual([]);
+  });
+
+  it('does not clear current weather when deleting a different city with the same prefix', () => {
+    useWeatherStore.setState({
+      currentWeather: {
+        ...mockEntity,
+        id: 'san-jose-us',
+        city: 'San Jose',
+        country: 'US',
+      },
+      history: [
+        {
+          id: 'san-jose-us-100',
+          city: 'San Jose',
+          country: 'US',
+          searchedAt: 100,
+          weather: {
+            ...mockEntity,
+            id: 'san-jose-us',
+            city: 'San Jose',
+            country: 'US',
+          },
+        },
+        {
+          id: 'san-diego-us-200',
+          city: 'San Diego',
+          country: 'US',
+          searchedAt: 200,
+          weather: {
+            ...mockEntity,
+            id: 'san-diego-us',
+            city: 'San Diego',
+            country: 'US',
+          },
+        },
+      ],
+    });
+
+    useWeatherStore.getState().deleteHistoryItem('san-diego-us-200');
+
+    expect(useWeatherStore.getState().currentWeather).toMatchObject({
+      city: 'San Jose',
+      country: 'US',
+    });
   });
 
   it('clears error state', () => {
