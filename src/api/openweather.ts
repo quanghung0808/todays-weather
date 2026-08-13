@@ -64,6 +64,8 @@ function normalizeWeatherData(data: OpenWeatherResponse, overrideCity?: string):
     id: `${cityName.toLowerCase()}-${data.sys.country.toLowerCase()}`,
     city: cityName,
     country: data.sys.country,
+    lat: data.coord?.lat,
+    lon: data.coord?.lon,
     temp: Math.round(data.main.temp),
     tempMin: Math.round(data.main.temp_min),
     tempMax: Math.round(data.main.temp_max),
@@ -133,6 +135,17 @@ export async function fetchWeather(
     weatherCache.set(cacheKey, { data: normalized, fetchedAt: Date.now() });
     return normalized;
   } catch (error) {
+    // Fallback: If legacy /weather?q= city query fails, attempt Geocoding API lookup
+    try {
+      const locations = await fetchLocations(hasCountry ? `${trimmedCity}, ${trimmedCountry}` : trimmedCity);
+      if (locations.length > 0) {
+        const bestMatch = locations[0];
+        return await fetchWeatherByCoords(bestMatch.lat, bestMatch.lon, trimmedCity);
+      }
+    } catch {
+      // Ignore fallback error and throw parseWeatherError below
+    }
+
     throw parseWeatherError(error, trimmedCity, hasCountry ? trimmedCountry : '');
   }
 }
@@ -180,8 +193,12 @@ export async function fetchLocations(query: string): Promise<GeoLocationSearchRe
   const trimmed = (query ?? '').trim();
   if (trimmed.length < 2) return [];
 
-  const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
-  if (!apiKey) return [];
+  let apiKey: string;
+  try {
+    apiKey = getApiKey();
+  } catch {
+    return [];
+  }
 
   try {
     const response = await openWeatherClient.get<GeoLocationSearchResult[]>('/geo/1.0/direct', {
