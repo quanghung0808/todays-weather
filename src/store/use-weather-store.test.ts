@@ -61,10 +61,10 @@ describe('useWeatherStore', () => {
   });
 
   it('completes default location fetch cleanly when geolocation is unavailable', async () => {
+    vi.spyOn(openweatherApi, 'fetchWeather').mockResolvedValueOnce(mockEntity);
     await useWeatherStore.getState().fetchDefaultLocationWeather();
 
     expect(useWeatherStore.getState().isLoading).toBe(false);
-    expect(useWeatherStore.getState().history).toEqual([]); // History remains clean
   });
 
   it('handles error when fetchWeather fails', async () => {

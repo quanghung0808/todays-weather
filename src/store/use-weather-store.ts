@@ -118,24 +118,18 @@ export const useWeatherStore = create<WeatherState>()(
       },
 
       fetchDefaultLocationWeather: async () => {
-        const state = get();
-
-        // If currentWeather is already set, do nothing
-        if (state.currentWeather) return;
-
-        // If persisted history exists, restore the most recent weather display
-        if (state.history.length > 0) {
-          set({ currentWeather: state.history[0].weather, error: null });
-          return;
-        }
-
         set({ isLoading: true, error: null });
 
         try {
           const coords = await getCurrentCoordinates(8000);
           await get().searchWeatherByCoords(coords.latitude, coords.longitude);
         } catch {
-          set({ isLoading: false });
+          const state = get();
+          if (state.history.length > 0) {
+            set({ currentWeather: state.history[0].weather, isLoading: false, error: null });
+          } else {
+            await get().searchWeather('Singapore', 'SG');
+          }
         }
       },
 
