@@ -140,25 +140,9 @@ export const useWeatherStore = create<WeatherState>()(
       },
 
       deleteHistoryItem: (id: string) => {
-        set((state) => {
-          const deletedRecord = state.history.find((item) => item.id === id);
-          const updatedHistory = state.history.filter((item) => item.id !== id);
-          const isDeletingCurrent = Boolean(
-            deletedRecord &&
-            state.currentWeather &&
-            deletedRecord.city.toLowerCase() === state.currentWeather.city.toLowerCase() &&
-            deletedRecord.country.toLowerCase() === state.currentWeather.country.toLowerCase()
-          );
-
-          return {
-            history: updatedHistory,
-            currentWeather: isDeletingCurrent
-              ? updatedHistory.length > 0
-                ? updatedHistory[0].weather
-                : null
-              : state.currentWeather,
-          };
-        });
+        set((state) => ({
+          history: state.history.filter((item) => item.id !== id),
+        }));
       },
 
       clearError: () => {
