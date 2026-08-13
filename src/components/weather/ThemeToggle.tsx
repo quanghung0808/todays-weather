@@ -2,22 +2,27 @@ import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/theme';
 import { Button } from '@/components/ui/button';
 
+/**
+ * ThemeToggle - Isolated button component for toggling between light and dark themes.
+ */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const toggleTheme = () => {
+    setTheme(isDark ? 'light' : 'dark');
+  };
 
   return (
     <Button
-      variant="outline"
-      size="icon-lg"
-      onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-      className="relative rounded-full border-border/80 dark:border-border/60 bg-white/90 dark:bg-background/50 backdrop-blur-md shadow-sm transition-all duration-300 hover:bg-accent hover:text-accent-foreground cursor-pointer"
-      aria-label="Toggle theme"
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={toggleTheme}
+      className="size-12 rounded-full bg-white/40 dark:bg-white/20 backdrop-blur-xl border border-white/30 dark:border-white/10 shadow-xl hover:bg-white/60 dark:hover:bg-white/30 text-foreground cursor-pointer transition-all active:scale-95 flex items-center justify-center"
+      aria-label={`Toggle theme (Switch to ${isDark ? 'light' : 'dark'} mode)`}
     >
-      <Sun className="size-4 rotate-0 scale-100 transition-all duration-300 dark:-rotate-90 dark:scale-0 text-amber-500" />
-      <Moon className="absolute size-4 rotate-90 scale-0 transition-all duration-300 dark:rotate-0 dark:scale-100 text-cyan-400" />
-      <span className="sr-only">Toggle theme</span>
+      {isDark ? <Sun className="size-5 text-amber-400" /> : <Moon className="size-5 text-indigo-400" />}
     </Button>
   );
 }
-
-
